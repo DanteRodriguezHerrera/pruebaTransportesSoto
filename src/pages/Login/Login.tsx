@@ -2,9 +2,12 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
 
+// Redux Imports
+import { useAppDispatch, useAppSelector } from "../../app/hooks"
+import { loginAction } from "./AuthReducer/authSlice"
+
 // Another Imports
 import type ICredentials from "../../interfaces/credentials.interface"
-import { checkCredentials } from "./Auth/postCredentials"
 
 // PrimeReact imports
 import { Eye, EyeSlash } from "@primeicons/react"
@@ -20,34 +23,29 @@ import "./Login.css"
 
 export const Login = () => {
   const navigate = useNavigate()
+
+  const dispatch = useAppDispatch()
+  const { isLoading, error } = useAppSelector(state => state.auth)
+
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const isFormValid = username.trim().length > 0 && password.trim().length > 0
 
   const checkLogin = async() => {
-
-    setIsLoading(true)
 
     const credentials: ICredentials = {
       username: username,
       password: password
     }
 
-    const response = await checkCredentials(credentials);
+    const result = await dispatch(loginAction(credentials))
 
-    if(response.status === 400) {
-      setError("Credenciales incorrectas, intenta de nuevo.")
-      setIsLoading(false)
-      return;
+    if (typeof result !== "string") {
+      navigate("/posts")
     }
 
-    localStorage.setItem("accessToken", response.accessToken)
-    setIsLoading(false)
-    navigate("/posts")
   }
 
   return (
@@ -73,13 +71,13 @@ export const Login = () => {
           <IconField.Root>
             <FloatLabel>
               <InputPassword 
-                mask={showPassword} 
+                mask={!showPassword} 
                 onMaskChange={(e: InputPasswordMaskChangeEvent) => setShowPassword(e.value)} 
                 onInput={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.currentTarget.value)} 
               />
               <Label htmlFor="password">Contraseña</Label>
             </FloatLabel>
-              <IconField.Inset>{showPassword ? <Eye onClick={() => setShowPassword(false)} /> : <EyeSlash onClick={() => setShowPassword(true)} />}</IconField.Inset>
+              <IconField.Inset>{!showPassword ? <Eye onClick={() => setShowPassword(true)} /> : <EyeSlash onClick={() => setShowPassword(false)} />}</IconField.Inset>
           </IconField.Root>
         </Fluid>
 

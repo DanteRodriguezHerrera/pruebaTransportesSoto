@@ -4,7 +4,7 @@ import { router } from "./router"
 export const PostsApp = () => {
   return (
     <>
-        <RouterProvider router={router} />
+      <RouterProvider router={router} />
     </>
   )
 }

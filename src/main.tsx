@@ -1,6 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { Provider } from "react-redux"
+import { store } from './app/store'
 
 import Aura from '@primeuix/themes/aura';
 import { PrimeReactProvider } from '@primereact/core';
@@ -27,9 +28,11 @@ if (container) {
 
   root.render(
     <StrictMode>
-      <PrimeReactProvider preflight={false} {...primereact}>
-        <PostsApp />
-      </PrimeReactProvider>
+      <Provider store={store}>
+        <PrimeReactProvider preflight={false} {...primereact}>
+          <PostsApp />
+        </PrimeReactProvider>
+      </Provider>
     </StrictMode>,
   )
 } else {
