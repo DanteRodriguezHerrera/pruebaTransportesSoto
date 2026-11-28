@@ -40,10 +40,14 @@ export const Login = () => {
       password: password
     }
 
-    const result = await dispatch(loginAction(credentials))
+    try {
+      const result = await dispatch(loginAction(credentials)).unwrap()
 
-    if (typeof result !== "string") {
-      navigate("/posts")
+      if (typeof result !== "string") {
+        navigate("/posts")
+      }
+    } catch {
+      // El error ya se guarda en el estado de auth y se muestra en el formulario.
     }
 
   }
