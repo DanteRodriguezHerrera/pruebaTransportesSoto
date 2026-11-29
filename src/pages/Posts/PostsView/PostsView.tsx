@@ -1,8 +1,445 @@
+// React Imports
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react"
+
+// API Request
+import { getAllPost } from "../../../Services/PostsServices/GetAllPosts"
+import { getAllPostsBySearch } from "../../../Services/PostsServices/GetPostsBySearch"
+import { getAllTags } from "../../../Services/PostsServices/GetAllPostsTags"
+import { getAllUsers } from "../../../Services/AuthServices/GetAllUsers"
+
+// Interfaces
+import type { Post } from "../../../interfaces/posts.interface"
+import type { IUser, Users } from "../../../interfaces/user.interface"
+
+// Autocomplete
+import { TagsAutocomplete } from "./TagsAutocomplete"
+import { TagsSelectionContext } from "./TagsSelectionContext"
+
+// PrimeReact, PrimeIcons
+import { AngleUp } from "@primeicons/react/angle-up"
+import { ThumbsDown } from "@primeicons/react/thumbs-down"
+import { ThumbsUp } from "@primeicons/react/thumbs-up"
+import {
+  DataTable,
+  type DataTablePaginationInstance,
+} from "@primereact/ui/datatable"
+import { Menu } from "@primereact/ui/menu"
+import {
+  AngleDoubleLeft,
+  AngleLeft,
+  EllipsisH,
+  AngleRight,
+  AngleDoubleRight,
+  ChevronDown,
+  Search,
+  Times,
+} from "@primeicons/react"
+import {
+  Paginator,
+  type PaginatorRootChangeEvent,
+  type PaginatorPagesInstance,
+} from "@primereact/ui/paginator"
+import type { UseDataTablePageEvent } from "@primereact/types/headless/datatable"
+import { Button } from "@primereact/ui/button"
+import { InputText } from "@primereact/ui/inputtext"
+import { Select, type SelectValueChangeEvent } from "@primereact/ui/select"
+import { IconField } from "@primereact/ui/iconfield"
+
+const TAG_COLORS = [
+  "bg-sky-100 text-sky-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-amber-100 text-amber-800",
+  "bg-fuchsia-100 text-fuchsia-800",
+  "bg-rose-100 text-rose-800",
+  "bg-violet-100 text-violet-800",
+  "bg-teal-100 text-teal-800",
+  "bg-orange-100 text-orange-800",
+]
+
+const getTagColor = (tag: string) => {
+  const hash = Array.from(tag).reduce(
+    (total, char) => total + char.charCodeAt(0),
+    0,
+  )
+  return TAG_COLORS[hash % TAG_COLORS.length]
+}
+
+type UserOption = IUser & { fullName: string }
+
+const ROWS_OPTIONS = [10, 20, 30]
+
 export const PostsView = () => {
+  const [postsList, setPostsList] = useState<Post[]>()
+  const [tagsList, setTagsList] = useState<string[]>([])
+  const [userList, setUsersList] = useState<Users>()
+
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
+
+  const [userInput, setUserInput] = useState("")
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
+
+  const [selectedUser, setSelectedUser] = useState<IUser | null>(null)
+  const [filterValue, setFilterValue] = useState("")
+
+  const filteredUsers = useMemo<UserOption[]>(() => {
+    const query = filterValue.trim().toLowerCase()
+
+    return (
+      userList?.users
+        .map(user => ({
+          ...user,
+          fullName: `${user.firstName} ${user.lastName}`,
+        }))
+        .filter(user => user.fullName.toLowerCase().includes(query)) ?? []
+    )
+  }, [filterValue, userList])
+
+  const updateSelectedTags: Dispatch<SetStateAction<string[]>> = value => {
+    setSelectedTags(previous =>
+      typeof value === "function" ? value(previous) : value,
+    )
+    setPage(0)
+  }
+
+  const visiblePosts = useMemo(
+    () =>
+      postsList?.filter(
+        post =>
+          selectedTags.every(tag => post.tags.includes(tag)) &&
+          (!selectedUser || post.userId === selectedUser.id),
+      ) ?? [],
+    [postsList, selectedTags, selectedUser],
+  )
+
+  const getUserFullName = (userId: number) => {
+    const user = userList?.users.find(candidate => candidate.id === userId)
+    return user ? `${user.firstName} ${user.lastName}` : "—"
+  }
+
+  /*
+    API Calls
+  */
+  const allPosts = async () => {
+    const response = await getAllPost()
+    setPostsList(response.posts)
+    setUserInput("")
+    setSelectedTags([])
+    setSelectedUser(null)
+    setFilterValue("")
+    setPage(0)
+  }
+
+  const searchPosts = async () => {
+    const query = userInput.trim()
+    if (!query) {
+      await allPosts()
+      return
+    }
+
+    const response = await getAllPostsBySearch(query)
+    setPostsList(response.posts)
+    setPage(0)
+  }
+
+  const allTags = async () => {
+    const response = await getAllTags()
+    setTagsList(response)
+  }
+
+  const allUsers = async () => {
+    const response = await getAllUsers()
+    setUsersList(response)
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
+    allPosts()
+    allTags()
+    allUsers()
+  }, [])
+
   return (
-    <div>PostsView</div>
+    <TagsSelectionContext.Provider
+      value={{ selectedTags, setSelectedTags: updateSelectedTags }}
+    >
+      <div className="w-full">
+        <section className="mb-6 rounded-xl border border-surface-200 bg-surface-0 p-4 shadow-sm dark:border-surface-700 dark:bg-surface-900">
+          <div className="flex justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <label htmlFor="userInput" className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">
+                Búsqueda por texto
+              </label>
+              <IconField.Root className="w-full">
+                <InputText
+                  id="userInput"
+                  value={userInput}
+                  onInput={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setUserInput(e.currentTarget.value)
+                  }
+                  placeholder="Buscar por título o contenido"
+                  className="w-1/2"
+                />
+                <IconField.Inset>
+                  <Search />
+                </IconField.Inset>
+                <Button label="Buscar" icon={<Search />} onClick={searchPosts}>Buscar</Button>
+              </IconField.Root>
+            </div>
+
+            <div className="flex w-full flex-col gap-2 lg:w-72">
+              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">Filtrar por tags</span>
+              <TagsAutocomplete tagsList={tagsList} />
+            </div>
+
+            <div className="flex w-full flex-col gap-2 lg:w-64">
+              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">Filtrar por usuario</span>
+              <Select.Root
+                options={filteredUsers}
+                optionLabel="fullName"
+                value={selectedUser}
+                onValueChange={(e: SelectValueChangeEvent) => {
+                  setSelectedUser(e.value as IUser | null)
+                  setPage(0)
+                }}
+                className="w-full"
+              >
+                <Select.Trigger>
+                  <Select.Value placeholder="Selecciona un usuario">
+                    {selectedUser ? getUserFullName(selectedUser.id) : null}
+                  </Select.Value>
+                  <Select.Indicator>
+                    <ChevronDown />
+                  </Select.Indicator>
+                </Select.Trigger>
+                <Select.Portal>
+                  <Select.Positioner>
+                    <Select.Popup>
+                      <Select.Header>
+                        <IconField.Root className="w-full">
+                          <Select.Filter
+                            as={InputText}
+                            value={filterValue}
+                            onChange={(
+                              e: React.ChangeEvent<HTMLInputElement>,
+                            ) => setFilterValue(e.target.value)}
+                            className="w-full"
+                          />
+                          <IconField.Inset>
+                            <Search />
+                          </IconField.Inset>
+                        </IconField.Root>
+                      </Select.Header>
+                      <Select.List style={{ maxHeight: "14rem" }}>
+                        {filteredUsers.map((user, index) => (
+                          <Select.Option
+                            key={user.id}
+                            index={index}
+                            uKey={user.id}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>{user.fullName}</span>
+                            </div>
+                          </Select.Option>
+                        ))}
+                      </Select.List>
+                      <Select.Empty className="text-sm">
+                        No se encontraron usuarios
+                      </Select.Empty>
+                    </Select.Popup>
+                  </Select.Positioner>
+                </Select.Portal>
+              </Select.Root>
+            </div>
+
+            <div className="flex shrink-0 gap-2 lg:pb-0.5">
+              <Button
+                label="Limpiar"
+                icon={<Times />}
+                severity="secondary"
+                variant="outlined"
+                onClick={allPosts}
+                className="text-white! hover:text-blue-800!"
+              >
+              Limpiar
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        <DataTable.Root
+          className="overflow-hidden rounded-xl border border-surface-200 bg-surface-0 shadow-sm dark:border-surface-700 dark:bg-surface-900"
+          stripedRows
+          data={visiblePosts}
+          paginator
+          page={page}
+          rows={rowsPerPage}
+          scrollable
+          scrollHeight="475px"
+          onPageChange={(e: UseDataTablePageEvent) => setPage(e.page)}
+        >
+          <DataTable.TableContainer>
+            <DataTable.Table style={{ minWidth: "50rem" }}>
+              <DataTable.THead>
+                <DataTable.THeadRow>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>ID</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>Título</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>Usuario</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>Tags</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>Reacciones</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                  <DataTable.THeadCell>
+                    <DataTable.THeadTitle>Acciones</DataTable.THeadTitle>
+                  </DataTable.THeadCell>
+                </DataTable.THeadRow>
+              </DataTable.THead>
+              <DataTable.TBody>
+                {({ item }: { item: Post }) => (
+                  <DataTable.Row key={item.id}>
+                    <DataTable.Cell>{item.id}</DataTable.Cell>
+                    <DataTable.Cell>{item.title}</DataTable.Cell>
+                    <DataTable.Cell>
+                      {getUserFullName(item.userId)}
+                    </DataTable.Cell>
+                    <DataTable.Cell>
+                      <div className="flex flex-wrap gap-2">
+                        {item.tags.map(tag => (
+                          <span
+                            key={tag}
+                            className={`rounded-full px-3 py-1 text-xs font-medium ${getTagColor(tag)}`}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </DataTable.Cell>
+                    <DataTable.Cell>
+                      <div className="flex items-center gap-4">
+                        <span
+                          className="inline-flex items-center gap-1 text-green-600"
+                          aria-label={`${item.reactions.likes} likes`}
+                        >
+                          <ThumbsUp />
+                          {item.reactions.likes}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 text-red-600"
+                          aria-label={`${item.reactions.dislikes} dislikes`}
+                        >
+                          <ThumbsDown />
+                          {item.reactions.dislikes}
+                        </span>
+                      </div>
+                    </DataTable.Cell>
+                    <DataTable.Cell>Acciones</DataTable.Cell>
+                  </DataTable.Row>
+                )}
+              </DataTable.TBody>
+            </DataTable.Table>
+          </DataTable.TableContainer>
+
+          <DataTable.Pagination>
+            {({
+              page: currentPage,
+              rows,
+              totalRecords,
+              onPageChange,
+            }: DataTablePaginationInstance) => (
+              <div className="flex items-center justify-between gap-3 border-t border-surface-200 bg-surface-0 px-4 py-3 dark:border-surface-700 dark:bg-surface-900">
+                <span className="text-sm text-surface-500 dark:text-surface-400">
+                  {totalRecords} posts
+                </span>
+
+                <Paginator.Root
+                  page={currentPage + 1}
+                  total={totalRecords}
+                  itemsPerPage={rows}
+                  onPageChange={(e: PaginatorRootChangeEvent) => {
+                    if (e.originalEvent)
+                      onPageChange(e.originalEvent, e.value - 1)
+                  }}
+                >
+                  <Paginator.Content>
+                    <Paginator.First>
+                      <AngleDoubleLeft />
+                    </Paginator.First>
+                    <Paginator.Prev>
+                      <AngleLeft />
+                    </Paginator.Prev>
+                    <Paginator.Pages>
+                      {({ paginator }: PaginatorPagesInstance) =>
+                        paginator?.pages.map((p, index) =>
+                          p.type === "page" ? (
+                            <Paginator.Page key={index} value={p.value} />
+                          ) : (
+                            <Paginator.Ellipsis key={index}>
+                              <EllipsisH />
+                            </Paginator.Ellipsis>
+                          ),
+                        )
+                      }
+                    </Paginator.Pages>
+                    <Paginator.Next>
+                      <AngleRight />
+                    </Paginator.Next>
+                    <Paginator.Last>
+                      <AngleDoubleRight />
+                    </Paginator.Last>
+                  </Paginator.Content>
+                </Paginator.Root>
+
+                <Menu.Root>
+                  <Menu.Trigger className="flex items-center text-white gap-2 rounded-md! px-3! py-2! text-sm! hover:cursor-pointer!">
+                    Filas: {rowsPerPage}
+                    <AngleUp />
+                  </Menu.Trigger>
+                  <Menu.Portal>
+                    <Menu.Positioner
+                      side="top"
+                      align="end"
+                      sideOffset={8}
+                      flip={false}
+                    >
+                      <Menu.Popup className="min-w-24">
+                        <Menu.List>
+                          {ROWS_OPTIONS.map(option => (
+                            <Menu.Item
+                              key={option}
+                              onSelect={() => {
+                                setRowsPerPage(option)
+                                setPage(0)
+                              }}
+                            >
+                              {option}
+                            </Menu.Item>
+                          ))}
+                        </Menu.List>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.Root>
+              </div>
+            )}
+          </DataTable.Pagination>
+        </DataTable.Root>
+      </div>
+    </TagsSelectionContext.Provider>
   )
 }
 
-
-export default PostsView;
+export default PostsView

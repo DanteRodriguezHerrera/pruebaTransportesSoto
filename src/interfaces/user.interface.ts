@@ -1,3 +1,7 @@
+export interface Users {
+    users: IUser[];
+}
+
 export interface IUser {
     id:         number;
     firstName:  string;
