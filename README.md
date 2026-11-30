@@ -28,3 +28,12 @@
 
 ## API notes
 - `Temporal changes` - When create, edit or delete a post, the changes persist until the tab of the browser refresh.
+
+## Capturas
+![Login con credenciales de ejemplo](login.png)
+
+![Pantalla principal de Posts](postView.png)
+
+![Busqueda por multiples filtros](search.png)
+
+![Dialog con Form para crear un Post](postForm.png)
