@@ -1,7 +1,9 @@
 // React Imports
 import {
+  useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -13,6 +15,7 @@ import { getAllPostsBySearch } from "../../../Services/PostsServices/GetPostsByS
 import { getAllTags } from "../../../Services/PostsServices/GetAllPostsTags"
 import { getAllUsers } from "../../../Services/AuthServices/GetAllUsers"
 import { deletePostApi } from "../../../Services/PostsServices/DeletePost"
+import { editPost } from "../../../Services/PostsServices/EditPost"
 
 // Interfaces
 import type { Post } from "../../../interfaces/posts.interface"
@@ -49,14 +52,17 @@ import {
   type PaginatorRootChangeEvent,
   type PaginatorPagesInstance,
 } from "@primereact/ui/paginator"
-import type { UseDataTablePageEvent } from "@primereact/types/headless/datatable"
+import type {
+  UseDataTableEditingEvent,
+  UseDataTablePageEvent,
+  UseDataTableRowEditEvent,
+} from "@primereact/types/headless/datatable"
 import { Button } from "@primereact/ui/button"
 import { InputText } from "@primereact/ui/inputtext"
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select"
 import { IconField } from "@primereact/ui/iconfield"
 import { Dialog } from '@primereact/ui/dialog';
 import PostForm from "../PostForm/PostForm"
-
 
 const TAG_COLORS = [
   "bg-sky-100 text-sky-800",
@@ -77,6 +83,26 @@ const getTagColor = (tag: string) => {
   return TAG_COLORS[hash % TAG_COLORS.length]
 }
 
+type RowTagsEditorProps = {
+  post: Post
+  tagsList: string[]
+  onTagsChange: (postId: number, tags: string[]) => void
+}
+
+const RowTagsEditor = ({ post, tagsList, onTagsChange }: RowTagsEditorProps) => {
+  const [selectedTags, setSelectedTags] = useState<string[]>(post.tags)
+
+  useEffect(() => {
+    onTagsChange(post.id, selectedTags)
+  }, [onTagsChange, post.id, selectedTags])
+
+  return (
+    <TagsSelectionContext.Provider value={{ selectedTags, setSelectedTags }}>
+      <TagsAutocomplete tagsList={tagsList} />
+    </TagsSelectionContext.Provider>
+  )
+}
+
 type UserOption = IUser & { fullName: string }
 
 const ROWS_OPTIONS = [10, 20, 30]
@@ -88,12 +114,19 @@ export const PostsView = () => {
 
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [editingKeys, setEditingKeys] = useState<Record<string, boolean>>({})
 
   const [userInput, setUserInput] = useState("")
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
   const [selectedUser, setSelectedUser] = useState<IUser | null>(null)
   const [filterValue, setFilterValue] = useState("")
+
+  const draftRef = useRef<Record<number, Partial<Post>>>({});
+
+  const setDraftTags = useCallback((postId: number, tags: string[]) => {
+    draftRef.current[postId] = { ...draftRef.current[postId], tags }
+  }, [])
 
   const filteredUsers = useMemo<UserOption[]>(() => {
     const query = filterValue.trim().toLowerCase()
@@ -172,6 +205,32 @@ export const PostsView = () => {
       )
     } catch (error) {
       console.log(error)
+    }
+  }
+
+  const handleEditingKeysChange = (event: UseDataTableEditingEvent) => {
+    setEditingKeys(event.value)
+  }
+
+  const handleRowEditCancel = (event: UseDataTableRowEditEvent) => {
+    const post = event.data as unknown as Post
+    delete draftRef.current[post.id]
+  }
+
+  const handleRowEditSave = async (event: UseDataTableRowEditEvent) => {
+    const post = event.data as unknown as Post
+    const changes = draftRef.current[post.id]
+
+    try {
+      const response = await editPost(post.id, { tags: changes?.tags ?? post.tags })
+
+      setPostsList(previous =>
+        previous?.map(candidate => candidate.id === response.id ? response : candidate),
+      )
+      delete draftRef.current[post.id]
+    } catch (error) {
+      console.log(error)
+      setEditingKeys(previous => ({ ...previous, [post.id]: true }))
     }
   }
 
@@ -299,12 +358,17 @@ export const PostsView = () => {
           className="overflow-hidden rounded-xl border border-surface-200 bg-surface-0 shadow-sm dark:border-surface-700 dark:bg-surface-900"
           stripedRows
           data={visiblePosts}
+          dataKey="id"
           paginator
           page={page}
           rows={rowsPerPage}
           editMode="row"
+          editingKeys={editingKeys}
           scrollable
           scrollHeight="475px"
+          onEditingKeysChange={handleEditingKeysChange}
+          onRowEditSave={handleRowEditSave}
+          onRowEditCancel={handleRowEditCancel}
           onPageChange={(e: UseDataTablePageEvent) => setPage(e.page)}
         >
           <DataTable.TableContainer>
@@ -340,16 +404,27 @@ export const PostsView = () => {
                       {getUserFullName(item.userId)}
                     </DataTable.Cell>
                     <DataTable.Cell>
-                      <div className="flex flex-wrap gap-2">
-                        {item.tags.map(tag => (
-                          <span
-                            key={tag}
-                            className={`rounded-full px-3 py-1 text-xs font-medium ${getTagColor(tag)}`}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
+                      <DataTable.CellEditor field="tags" rowIndex={index} rowData={item}>
+                        <DataTable.CellEditorDisplay>
+                          <div className="flex flex-wrap gap-2">
+                            {item.tags.map(tag => (
+                              <span
+                                key={tag}
+                                className={`rounded-full px-3 py-1 text-xs font-medium ${getTagColor(tag)}`}
+                              >
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </DataTable.CellEditorDisplay>
+                        <DataTable.CellEditorContent>
+                          <RowTagsEditor
+                            post={item}
+                            tagsList={tagsList}
+                            onTagsChange={setDraftTags}
+                          />
+                        </DataTable.CellEditorContent>
+                      </DataTable.CellEditor>
                     </DataTable.Cell>
                     <DataTable.Cell>
                       <div className="flex items-center gap-4">
@@ -402,9 +477,11 @@ export const PostsView = () => {
                           </DataTable.RowEditorCancel>
                         </DataTable.RowEditor>
 
-                        <Button className="bg-transparent! border-transparent!" onClick={() => deletePost(item.id)}>
-                          <Trash className="text-red-500" />
-                        </Button>
+                        {!editingKeys[item.id] && (
+                          <Button className="bg-transparent! border-transparent!" onClick={() => deletePost(item.id)}>
+                            <Trash className="text-red-500" />
+                          </Button>
+                        )}
                       </div>
                     </DataTable.Cell>
                   </DataTable.Row>
