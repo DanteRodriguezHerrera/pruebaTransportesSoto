@@ -1,6 +1,5 @@
 'use client';
 import { SignOut } from '@primeicons/react/sign-out';
-import { User } from '@primeicons/react/user';
 import { Avatar } from '@primereact/ui/avatar';
 import { Menu } from '@primereact/ui/menu';
 import { useEffect, useRef, useState } from 'react';
