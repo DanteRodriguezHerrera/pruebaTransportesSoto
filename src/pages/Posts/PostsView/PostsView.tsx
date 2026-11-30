@@ -39,6 +39,9 @@ import {
   ChevronDown,
   Search,
   Times,
+  Check,
+  Pencil,
+  Trash,
 } from "@primeicons/react"
 import {
   Paginator,
@@ -50,6 +53,9 @@ import { Button } from "@primereact/ui/button"
 import { InputText } from "@primereact/ui/inputtext"
 import { Select, type SelectValueChangeEvent } from "@primereact/ui/select"
 import { IconField } from "@primereact/ui/iconfield"
+import { Dialog } from '@primereact/ui/dialog';
+import PostForm from "../PostForm/PostForm"
+
 
 const TAG_COLORS = [
   "bg-sky-100 text-sky-800",
@@ -148,21 +154,11 @@ export const PostsView = () => {
     setPage(0)
   }
 
-  const allTags = async () => {
-    const response = await getAllTags()
-    setTagsList(response)
-  }
-
-  const allUsers = async () => {
-    const response = await getAllUsers()
-    setUsersList(response)
-  }
-
   useEffect(() => {
     // eslint-disable-next-line react/set-state-in-effect
     allPosts()
-    allTags()
-    allUsers()
+    getAllTags().then(setTagsList);
+    getAllUsers().then(setUsersList);
   }, [])
 
   return (
@@ -269,6 +265,11 @@ export const PostsView = () => {
               >
               Limpiar
               </Button>
+
+              <Dialog.Root>
+                <Dialog.Trigger as={Button}>+ Nuevo Post</Dialog.Trigger>
+                <PostForm />
+              </Dialog.Root>
             </div>
           </div>
         </section>
@@ -280,6 +281,7 @@ export const PostsView = () => {
           paginator
           page={page}
           rows={rowsPerPage}
+          editMode="row"
           scrollable
           scrollHeight="475px"
           onPageChange={(e: UseDataTablePageEvent) => setPage(e.page)}
@@ -309,7 +311,7 @@ export const PostsView = () => {
                 </DataTable.THeadRow>
               </DataTable.THead>
               <DataTable.TBody>
-                {({ item }: { item: Post }) => (
+                {({ item, index }: { item: Post; index: number }) => (
                   <DataTable.Row key={item.id}>
                     <DataTable.Cell>{item.id}</DataTable.Cell>
                     <DataTable.Cell>{item.title}</DataTable.Cell>
@@ -346,7 +348,44 @@ export const PostsView = () => {
                         </span>
                       </div>
                     </DataTable.Cell>
-                    <DataTable.Cell>Acciones</DataTable.Cell>
+                    <DataTable.Cell>
+                      <div className="flex gap-1">
+                        <DataTable.RowEditor
+                          rowKey={item.id}
+                          rowData={item}
+                          rowIndex={index}
+                        >
+
+                          <DataTable.RowEditorInit
+                            as={Button}
+                            variant="text"
+                            severity="secondary"
+                          >
+                            <Pencil />
+                          </DataTable.RowEditorInit>
+
+                          <DataTable.RowEditorSave
+                            as={Button}
+                            variant="text"
+                            severity="success"
+                          >
+                            <Check />
+                          </DataTable.RowEditorSave>
+
+                          <DataTable.RowEditorCancel
+                            as={Button}
+                            variant="text"
+                            severity="danger"
+                          >
+                            <Times />
+                          </DataTable.RowEditorCancel>
+                        </DataTable.RowEditor>
+
+                        <Button className="bg-transparent! border-transparent!">
+                          <Trash className="text-red-500" />
+                        </Button>
+                      </div>
+                    </DataTable.Cell>
                   </DataTable.Row>
                 )}
               </DataTable.TBody>

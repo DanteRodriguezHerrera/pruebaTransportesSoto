@@ -1,17 +1,3 @@
-# vite-template-redux
-
-The official Redux + TypeScript template for [Vite](https://vite.dev/). Uses [Redux Toolkit](https://redux-toolkit.js.org/), [React Redux](https://react-redux.js.org/), [Vitest](https://vitest.dev/), and [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/).
-
-```sh
-npx tiged reduxjs/redux-templates/packages/vite-template-redux my-app
-cd my-app
-npm install
-```
-
-Or try it in the browser: [Open in StackBlitz](https://stackblitz.com/github/reduxjs/redux-templates/tree/master/packages/vite-template-redux)
-
-The `overrides` field in `package.json` pins `rolldown` to 1.2.8 because 1.2.9 crashes on startup inside StackBlitz's WebContainer ([stackblitz/webcontainer-core#2167](https://github.com/stackblitz/webcontainer-core/issues/2167)). It has no effect in the pnpm workspace; npm applies it when the folder is installed on its own. Remove it once rolldown ships a fix.
-
 ## What's inside
 
 - `src/app/store.ts` - the Redux store, set up with `combineSlices` and `configureStore`, plus a `makeStore` factory and the `RootState` / `AppDispatch` types
@@ -33,8 +19,18 @@ Linting and formatting use [oxlint](https://oxc.rs/docs/guide/usage/linter) and 
 - `type-check` - run the TypeScript compiler without emitting
 
 ## Run the app
-- `node version` - nvm install 24.15.0
-- `change version` - nvm use 24.15.0
-- `node_modules` - npm install
-- `run in local machine` - npm run start
-- `browser` - http://localhost:5173
+1. `node version` - nvm install 24.15.0
+2. `change version` - nvm use 24.15.0
+3. `node_modules` - npm install
+4. `run in local machine` - npm run start
+5. `browser` - http://localhost:5173
+
+## Libraries
+- `Prime Icons` - UI Icons
+- `Prime react` - UI Components
+- `Prime uix` - Theme
+- `Redux Toolkit` - Store, Slices, Reducers
+- `Axios` - HTTP requests, interceptor
+- `React Router` - Handle Routing
+- `Tailwind CSS` - Easy components styling
+- `React-Form-Hook` - Handle Forms and validations
