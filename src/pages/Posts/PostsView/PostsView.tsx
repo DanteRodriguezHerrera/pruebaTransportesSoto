@@ -245,37 +245,73 @@ export const PostsView = () => {
     <TagsSelectionContext.Provider
       value={{ selectedTags, setSelectedTags: updateSelectedTags }}
     >
-      <div className="w-full">
-        <section className="mb-6 rounded-xl border border-surface-200 bg-surface-0 p-4 shadow-sm dark:border-surface-700 dark:bg-surface-900">
-          <div className="flex justify-between gap-4 lg:flex-row lg:items-end">
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <label htmlFor="userInput" className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">
+              Panel
+            </p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
+              Publicaciones
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Busca, filtra y edita tus posts desde un solo lugar.
+            </p>
+          </div>
+          <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-100">
+            {visiblePosts.length} {visiblePosts.length === 1 ? "post visible" : "posts visibles"}
+          </span>
+        </header>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-slate-900">Filtros</span>
+            <span className="text-slate-300">·</span>
+            <span className="text-xs text-slate-500">Ajusta la tabla sin perder tu búsqueda</span>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto] lg:items-end">
+            <div className="flex min-w-0 flex-col gap-2">
+              <label htmlFor="userInput" className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Búsqueda por texto
               </label>
-              <IconField.Root className="w-full">
-                <InputText
-                  id="userInput"
-                  value={userInput}
-                  onInput={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setUserInput(e.currentTarget.value)
-                  }
-                  placeholder="Buscar por título o contenido"
-                  className="w-1/2"
-                />
-                <IconField.Inset>
+              <div className="flex gap-2">
+                <IconField.Root className="min-w-0 flex-1">
+                  <InputText
+                    id="userInput"
+                    value={userInput}
+                    onInput={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      setUserInput(e.currentTarget.value)
+                    }
+                    placeholder="Buscar por título o contenido"
+                    className="w-full"
+                  />
+                  <IconField.Inset>
+                    <Search />
+                  </IconField.Inset>
+                </IconField.Root>
+                <Button
+                  type="button"
+                  onClick={searchPosts}
+                  className="shrink-0 gap-2"
+                >
                   <Search />
-                </IconField.Inset>
-                <Button label="Buscar" icon={<Search />} onClick={searchPosts}>Buscar</Button>
-              </IconField.Root>
+                  Buscar
+                </Button>
+              </div>
             </div>
 
-            <div className="flex w-full flex-col gap-2 lg:w-72">
-              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">Filtrar por tags</span>
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Filtrar por tags
+              </span>
               <TagsAutocomplete tagsList={tagsList} />
             </div>
 
-            <div className="flex w-full flex-col gap-2 lg:w-64">
-              <span className="text-xs font-semibold uppercase tracking-wide text-surface-500 dark:text-surface-400">Filtrar por usuario</span>
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Filtrar por usuario
+              </span>
               <Select.Root
                 options={filteredUsers}
                 optionLabel="fullName"
@@ -334,20 +370,22 @@ export const PostsView = () => {
               </Select.Root>
             </div>
 
-            <div className="flex shrink-0 gap-2 lg:pb-0.5">
+            <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row lg:pb-0.5">
               <Button
-                label="Limpiar"
-                icon={<Times />}
+                type="button"
                 severity="secondary"
                 variant="outlined"
                 onClick={allPosts}
-                className="text-white! hover:text-blue-800!"
+                className="gap-2"
               >
-              Limpiar
+                <Times />
+                Limpiar
               </Button>
 
               <Dialog.Root>
-                <Dialog.Trigger as={Button}>+ Nuevo Post</Dialog.Trigger>
+                <Dialog.Trigger as={Button} className="gap-2">
+                  + Nuevo Post
+                </Dialog.Trigger>
                 <PostForm tags={tagsList} onPostCreated={handlePostCreated} />
               </Dialog.Root>
             </div>
@@ -574,7 +612,7 @@ export const PostsView = () => {
             )}
           </DataTable.Pagination>
         </DataTable.Root>
-      </div>
+      </main>
     </TagsSelectionContext.Provider>
   )
 }

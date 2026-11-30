@@ -78,61 +78,54 @@ export default function MainMenu() {
         : '';
 
     return (
-        <div className='w-full flex justify-center'>
-            <div className='w-15/16 bg-blue-300 flex justify-between rounded-4xl m-4'>
-                <section></section>
-                
-                <section>
-                    <h1>
-                        Posts
-                    </h1>
-                </section>
-                
-                <section>
-                    <Menu.Root>
-                            <Menu.Trigger className="rounded-full! hover:cursor-pointer!">
-                                <Avatar.Root shape="circle" size="xlarge" className="bg-primary text-primary-contrast font-semibold">
-                                    <Avatar.Image src={userInfo?.image} />
-                                    <Avatar.Fallback>{initials}</Avatar.Fallback>
-                                </Avatar.Root>
-                            </Menu.Trigger>
-                            <Menu.Portal>
-                                <Menu.Positioner align="end" sideOffset={8}>
-                                    <Menu.Popup className="w-56">
-                                        <div className="flex items-center gap-3 p-3">
-                                            <Avatar.Root shape="circle" size="xlarge" className="bg-primary text-primary-contrast font-semibold shrink-0">
-                                                <Avatar.Image src={userInfo?.image} />
-                                                <Avatar.Fallback>{initials}</Avatar.Fallback>
-                                            </Avatar.Root>
-                                            <div className="flex flex-col min-w-0">
-                                                <span className="text-sm font-medium text-surface-900 dark:text-surface-0 truncate">
-                                                    {userInfo ? `${userInfo.firstName} ${userInfo.lastName}` : ''}
-                                                </span>
-                                                <span className="text-xs text-surface-500 dark:text-surface-400 truncate">{userInfo?.email}</span>
-                                            </div>
-                                        </div>
-                                        <Menu.Separator />
-                                        <Menu.List>
-                                            <Menu.Group>
-                                                <Menu.Item className="gap-3! px-3! py-2.5! text-lg! [&_svg]:size-6!">
-                                                    <User />
-                                                    Perfil
-                                                </Menu.Item>
-                                            </Menu.Group>
-                                            <Menu.Separator />
-                                            <Menu.Group>
-                                                <Menu.Item className="gap-3! px-3! py-2.5! text-lg! [&_svg]:size-6!" onSelect={endSession}>
-                                                    <SignOut />
-                                                    Desconectarse
-                                                </Menu.Item>
-                                            </Menu.Group>
-                                        </Menu.List>
-                                    </Menu.Popup>
-                                </Menu.Positioner>
-                            </Menu.Portal>
-                        </Menu.Root>
-                </section>
+        <header className="sticky top-0 z-30 w-full border-b border-slate-200/80 bg-white/85 backdrop-blur">
+            <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                <div className="flex items-center gap-3">
+                    <div className="grid size-10 place-items-center rounded-xl bg-linear-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white shadow-sm">
+                        P
+                    </div>
+                    <div className="leading-tight">
+                        <p className="text-sm font-semibold text-slate-900">Posts</p>
+                        <p className="text-xs text-slate-500">Panel de publicaciones</p>
+                    </div>
+                </div>
+
+                <Menu.Root>
+                    <Menu.Trigger className="rounded-full! ring-1 ring-slate-200 transition hover:ring-blue-300">
+                        <Avatar.Root shape="circle" size="large" className="bg-linear-to-br from-blue-600 to-indigo-600 font-semibold text-white">
+                            <Avatar.Image src={userInfo?.image} />
+                            <Avatar.Fallback>{initials}</Avatar.Fallback>
+                        </Avatar.Root>
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                        <Menu.Positioner align="end" sideOffset={8}>
+                            <Menu.Popup className="w-64 rounded-xl border border-slate-200 p-1 shadow-xl">
+                                <div className="flex items-center gap-3 p-3">
+                                    <Avatar.Root shape="circle" size="large" className="bg-linear-to-br from-blue-600 to-indigo-600 font-semibold text-white shrink-0">
+                                        <Avatar.Image src={userInfo?.image} />
+                                        <Avatar.Fallback>{initials}</Avatar.Fallback>
+                                    </Avatar.Root>
+                                    <div className="flex min-w-0 flex-col">
+                                        <span className="truncate text-sm font-medium text-slate-900">
+                                            {userInfo ? `${userInfo.firstName} ${userInfo.lastName}` : ''}
+                                        </span>
+                                        <span className="truncate text-xs text-slate-500">{userInfo?.email}</span>
+                                    </div>
+                                </div>
+                                <Menu.Separator />
+                                <Menu.List>
+                                    <Menu.Group>
+                                        <Menu.Item className="gap-3! px-3! py-2! text-sm! [&_svg]:size-4!" onSelect={endSession}>
+                                            <SignOut />
+                                            Desconectarse
+                                        </Menu.Item>
+                                    </Menu.Group>
+                                </Menu.List>
+                            </Menu.Popup>
+                        </Menu.Positioner>
+                    </Menu.Portal>
+                </Menu.Root>
             </div>
-        </div>
+        </header>
     );
 }
