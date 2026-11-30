@@ -66,8 +66,6 @@ export default function MainMenu() {
         sessionRestored.current = true
 
         const restoreSession = async() => {
-            // Se refresca al entrar (token aún vigente) y también si /auth/me
-            // responde 401 porque ya expiró.
             const refreshed = await refreshSession()
             if (refreshed) await loadUserInfo()
         }

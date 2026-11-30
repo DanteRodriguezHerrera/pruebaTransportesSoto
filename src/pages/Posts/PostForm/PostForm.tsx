@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm, type SubmitHandler } from "react-hook-form"
 
 // Interfaces
-import type { IPostForm } from '../../../interfaces/posts.interface';
+import type { IPostForm, Post } from '../../../interfaces/posts.interface';
 
 // API calls
-import { getAllTags } from '../../../Services/PostsServices/GetAllPostsTags';
 import { createNewPost } from '../../../Services/PostsServices/CreateNewPost';
+import { getUser } from '../../../Services/AuthServices/GetAuthUser';
 
 // Tags Autocomplete
 import { TagsAutocomplete } from '../PostsView/TagsAutocomplete';
@@ -16,29 +16,60 @@ import { TagsSelectionContext } from '../PostsView/TagsSelectionContext';
 // Prime React
 import { Times } from '@primeicons/react/times';
 import { Button } from '@primereact/ui/button';
-import { Dialog } from '@primereact/ui/dialog';
+import { Dialog, useDialogContext } from '@primereact/ui/dialog';
 import { InputText } from '@primereact/ui/inputtext';
 import { Label } from '@primereact/ui/label';
 import { Textarea } from '@primereact/ui/textarea';
 
-interface ITags {
-  tags: string[]
+interface PostFormProps {
+  tags?: string[],
+  onPostCreated?: (post: Post) => void
 }
 
-export const PostForm = ({ tags } : ITags) => {
+export const PostForm = ({ tags = [], onPostCreated } : PostFormProps) => {
+
+  const dialog = useDialogContext()
 
   const {
     control,
     handleSubmit,
+    reset,
     formState: { errors },
-  } = useForm<IPostForm>();
+  } = useForm<IPostForm>({
+    defaultValues: {
+      title: '',
+      body: '',
+      tags: [],
+    },
+  });
+
+  const [userId, setUserId] = useState<number>(0)
+
+  const getUserId = async() => {
+    const user = await getUser()
+    setUserId(user.id)
+  }
 
   const onSubmit: SubmitHandler<IPostForm> = async(data) => {
+    const postInfo: IPostForm = {
+      ...data,
+      userId,
+      tags: data.tags ?? [],
+    }
 
-    // const response = await createNewPost(data);
-    // console.log(response);
-
+    try {
+      const response = await createNewPost(postInfo);
+      onPostCreated?.(response);
+      reset();
+      dialog?.close?.();
+    } catch (error) {
+      console.log(error)
+    }
   }
+
+  useEffect(() => {
+    getUserId();
+  }, [])
 
   return (
     <div className="flex justify-center">
@@ -77,7 +108,7 @@ export const PostForm = ({ tags } : ITags) => {
                                 name="body"
                                 control={control}
                                 rules={{ required: true, maxLength: 50 }}
-                                render={({field}) => <Textarea rows={5} cols={30} defaultValue="" {...field} />}
+                                render={({field}) => <Textarea rows={5} cols={30} {...field} />}
                               />
                               {errors.body?.type === "required" && (
                                 <p role="alert">Contenido no puede estar vacío</p>

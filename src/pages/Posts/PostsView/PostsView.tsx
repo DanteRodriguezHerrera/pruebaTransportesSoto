@@ -154,6 +154,12 @@ export const PostsView = () => {
     setPage(0)
   }
 
+  const handlePostCreated = (post: Post) => {
+    const updatedPosts = [...(postsList ?? []), post]
+    setPostsList(updatedPosts)
+    setPage(Math.max(0, Math.ceil(updatedPosts.length / rowsPerPage) - 1))
+  }
+
   useEffect(() => {
     // eslint-disable-next-line react/set-state-in-effect
     allPosts()
@@ -268,7 +274,7 @@ export const PostsView = () => {
 
               <Dialog.Root>
                 <Dialog.Trigger as={Button}>+ Nuevo Post</Dialog.Trigger>
-                <PostForm tags={tagsList}  />
+                <PostForm tags={tagsList} onPostCreated={handlePostCreated} />
               </Dialog.Root>
             </div>
           </div>

@@ -3,11 +3,13 @@ import { dummyApi } from "../dummy.api";
 
 
 export const createNewPost = async(postInfo: IPostForm) : Promise<Post> => {
-    console.log(postInfo)
     const { data } = await dummyApi.post<Post>(
         '/posts/add',
         {
-            postInfo,
+            title: postInfo.title,
+            body: postInfo.body,
+            tags: postInfo.tags,
+            userId: postInfo.userId,
             reactions: {
                 likes: 0,
                 dislikes: 0

@@ -1,15 +1,4 @@
-## What's inside
-
-- `src/app/store.ts` - the Redux store, set up with `combineSlices` and `configureStore`, plus a `makeStore` factory and the `RootState` / `AppDispatch` types
-- `src/app/hooks.ts` - pre-typed `useAppSelector` and `useAppDispatch`
-- `src/features/counter` - a `createSlice` example with a thunk, plus tests
-- `src/features/quotes` - an RTK Query API slice fetching from a public API
-- `src/utils/test-utils.tsx` - a `renderWithProviders` helper for testing components that use the store
-
-Linting and formatting use [oxlint](https://oxc.rs/docs/guide/usage/linter) and [oxfmt](https://oxc.rs/docs/guide/usage/formatter).
-
 ## Scripts
-
 - `dev` / `start` - start the dev server
 - `build` - build for production
 - `preview` - preview the production build locally
@@ -34,3 +23,6 @@ Linting and formatting use [oxlint](https://oxc.rs/docs/guide/usage/linter) and 
 - `React Router` - Handle Routing
 - `Tailwind CSS` - Easy components styling
 - `React-Form-Hook` - Handle Forms and validations
+
+## API notes
+- `Temporal changes` - When create, edit or delete a post, the changes persist until the tab of the browser refresh.
