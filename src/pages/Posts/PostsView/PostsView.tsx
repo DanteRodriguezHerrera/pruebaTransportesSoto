@@ -12,6 +12,7 @@ import { getAllPost } from "../../../Services/PostsServices/GetAllPosts"
 import { getAllPostsBySearch } from "../../../Services/PostsServices/GetPostsBySearch"
 import { getAllTags } from "../../../Services/PostsServices/GetAllPostsTags"
 import { getAllUsers } from "../../../Services/AuthServices/GetAllUsers"
+import { deletePostApi } from "../../../Services/PostsServices/DeletePost"
 
 // Interfaces
 import type { Post } from "../../../interfaces/posts.interface"
@@ -158,6 +159,20 @@ export const PostsView = () => {
     const updatedPosts = [...(postsList ?? []), post]
     setPostsList(updatedPosts)
     setPage(Math.max(0, Math.ceil(updatedPosts.length / rowsPerPage) - 1))
+  }
+
+  const deletePost = async (postId: number) => {
+    try {
+      await deletePostApi(postId)
+
+      const updatedPosts = postsList?.filter(post => post.id !== postId)
+      setPostsList(updatedPosts)
+      setPage(current =>
+        Math.min(current, Math.max(0, Math.ceil((updatedPosts?.length ?? 0) / rowsPerPage) - 1)),
+      )
+    } catch (error) {
+      console.log(error)
+    }
   }
 
   useEffect(() => {
@@ -387,7 +402,7 @@ export const PostsView = () => {
                           </DataTable.RowEditorCancel>
                         </DataTable.RowEditor>
 
-                        <Button className="bg-transparent! border-transparent!">
+                        <Button className="bg-transparent! border-transparent!" onClick={() => deletePost(item.id)}>
                           <Trash className="text-red-500" />
                         </Button>
                       </div>

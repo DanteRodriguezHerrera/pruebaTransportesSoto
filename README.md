@@ -1,3 +1,5 @@
+[Deploy en Netlify](https://pruebatransportessoto.netlify.app)
+
 ## Scripts
 - `dev` / `start` - start the dev server
 - `build` - build for production
