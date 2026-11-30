@@ -268,7 +268,7 @@ export const PostsView = () => {
 
               <Dialog.Root>
                 <Dialog.Trigger as={Button}>+ Nuevo Post</Dialog.Trigger>
-                <PostForm />
+                <PostForm tags={tagsList}  />
               </Dialog.Root>
             </div>
           </div>

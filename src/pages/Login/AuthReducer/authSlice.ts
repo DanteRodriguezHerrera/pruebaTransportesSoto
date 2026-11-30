@@ -2,7 +2,9 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { isAxiosError } from "axios";
 
 import type ICredentials from "../../../interfaces/credentials.interface";
+import type { IRefreshSessionResponse } from "../../../interfaces/credentials.interface";
 import { checkCredentials } from "../../../Services/AuthServices/PostLogin";
+import { getNewToken } from "../../../Services/AuthServices/PostGetNewToken";
 
 type AuthState = {
     accessToken: string;
@@ -11,9 +13,13 @@ type AuthState = {
     error: string | null;
 }
 
+const getStoredTokens = () => ({
+    accessToken: typeof localStorage === 'undefined' ? '' : localStorage.getItem("accessToken") ?? '',
+    refreshToken: typeof localStorage === 'undefined' ? '' : localStorage.getItem("refreshToken") ?? '',
+});
+
 const initialState: AuthState = {
-    accessToken: '',
-    refreshToken: '',
+    ...getStoredTokens(),
     isLoading: false,
     error: null,
 };
@@ -38,6 +44,30 @@ export const loginAction = createAsyncThunk(
     }
 );
 
+export const refreshTokenAction = createAsyncThunk(
+    "auth/refresh",
+    async (refreshToken?: string): Promise<IRefreshSessionResponse | string> => {
+        const token = refreshToken ?? localStorage.getItem("refreshToken") ?? '';
+
+        try {
+            const response = await getNewToken(token);
+
+            localStorage.setItem("accessToken", response.accessToken);
+            localStorage.setItem("refreshToken", response.refreshToken);
+
+            return response;
+        } catch (error) {
+            const message = isAxiosError<{ message?: string }>(error)
+                ? error.response?.data?.message ?? "No se pudo refrescar la sesión, inicia sesión de nuevo."
+                : "No se pudo refrescar la sesión, inicia sesión de nuevo.";
+
+            localStorage.clear();
+
+            return message;
+        }
+    }
+)
+
 export const authSlice = createSlice({
     name: 'auth',
     initialState,
@@ -45,8 +75,11 @@ export const authSlice = createSlice({
         authenticateUser: (_state, _action) => {
 
         },
-        refreshSession: (_state, _action) => {
-
+        logout: state => {
+            state.accessToken = '';
+            state.refreshToken = '';
+            state.isLoading = false;
+            state.error = null;
         }
     },
     extraReducers: builder => {
@@ -70,10 +103,30 @@ export const authSlice = createSlice({
             .addCase(loginAction.rejected, state => {
                 state.isLoading = false;
                 state.error = "No se pudo iniciar sesión, intenta de nuevo.";
+            })
+            .addCase(refreshTokenAction.pending, state => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(refreshTokenAction.fulfilled, (state, action) => {
+                state.isLoading = false;
+
+                if (typeof action.payload === "string") {
+                    state.error = action.payload;
+                    return;
+                }
+
+                state.error = null;
+                state.accessToken = action.payload.accessToken;
+                state.refreshToken = action.payload.refreshToken;
+            })
+            .addCase(refreshTokenAction.rejected, state => {
+                state.isLoading = false;
+                state.error = "No se pudo iniciar sesión, intenta de nuevo.";
             });
     }
 })
 
-export const { authenticateUser, refreshSession } = authSlice.actions;
+export const { authenticateUser, logout } = authSlice.actions;
 
 export default authSlice.reducer

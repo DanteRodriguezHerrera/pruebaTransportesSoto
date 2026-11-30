@@ -1,10 +1,10 @@
 // React Imports
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
 // Redux Imports
 import { useAppDispatch, useAppSelector } from "../../app/hooks"
-import { loginAction } from "./AuthReducer/authSlice"
+import { loginAction, logout, refreshTokenAction } from "./AuthReducer/authSlice"
 
 // Another Imports
 import type ICredentials from "../../interfaces/credentials.interface"
@@ -30,6 +30,33 @@ export const Login = () => {
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+
+  const sessionChecked = useRef(false)
+
+  // Si ya hay una sesión guardada, se refresca el access token y se
+  // restaura la navegación directamente a /posts.
+  useEffect(() => {
+    if (sessionChecked.current) return
+    sessionChecked.current = true
+
+    const restoreSession = async () => {
+      const accessToken = localStorage.getItem("accessToken")
+      const refreshToken = localStorage.getItem("refreshToken")
+
+      if (!accessToken || !refreshToken) return
+
+      const result = await dispatch(refreshTokenAction(refreshToken)).unwrap()
+
+      if (typeof result !== "string") {
+        navigate("/posts")
+        return
+      }
+
+      dispatch(logout())
+    }
+
+    restoreSession()
+  }, [dispatch, navigate])
 
   const isFormValid = username.trim().length > 0 && password.trim().length > 0
 

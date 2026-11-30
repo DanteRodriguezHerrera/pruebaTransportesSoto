@@ -3,13 +3,14 @@ import { SignOut } from '@primeicons/react/sign-out';
 import { User } from '@primeicons/react/user';
 import { Avatar } from '@primereact/ui/avatar';
 import { Menu } from '@primereact/ui/menu';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isAxiosError } from 'axios';
 
 import { useNavigate } from 'react-router';
 import { getUser } from '../Services/AuthServices/GetAuthUser';
 import type { IUser } from '../interfaces/user.interface';
-import { getNewToken } from '../Services/AuthServices/PostGetNewToken';
-import { useAppSelector } from '../app/hooks';
+import { useAppDispatch } from '../app/hooks';
+import { logout, refreshTokenAction } from './Login/AuthReducer/authSlice';
 
 export default function MainMenu() {
 
@@ -17,35 +18,66 @@ export default function MainMenu() {
     
     const [userInfo, setUserInfo] = useState<IUser | null>(null);
 
-    // const { accessToken, refreshToken } = useAppSelector(state => state.auth)
-    
+    const dispatch = useAppDispatch()
+    const sessionRestored = useRef(false)
 
-    useEffect(() => {
-        checkUserInfo();
-        refreshSession();
-    }, [])
-    
-    const checkUserInfo = async() => {
-        const user = await getUser();
-        setUserInfo(user);
+    const endSession = () => {
+        dispatch(logout())
+        localStorage.removeItem('accessToken')
+        localStorage.removeItem('refreshToken')
+        navigate('/')
     }
 
     const refreshSession = async() => {
-        let rf = localStorage.getItem('refreshToken');
-        if(rf) {
-            const newToken = await getNewToken(rf);
+        const refreshToken = localStorage.getItem('refreshToken')
+        if (!refreshToken) {
+            endSession()
+            return false
         }
 
+        const result = await dispatch(refreshTokenAction(refreshToken)).unwrap()
+        if (typeof result === 'string') {
+            endSession()
+            return false
+        }
+
+        return true
     }
+
+    const loadUserInfo = async(canRefresh = true) => {
+        try {
+            const user = await getUser()
+            setUserInfo(user)
+        } catch (error) {
+            const expired = isAxiosError(error) && error.response?.status === 401
+
+            if (canRefresh && expired) {
+                const refreshed = await refreshSession()
+                if (refreshed) await loadUserInfo(false)
+                return
+            }
+
+            endSession()
+        }
+    }
+
+    useEffect(() => {
+        if (sessionRestored.current) return
+        sessionRestored.current = true
+
+        const restoreSession = async() => {
+            // Se refresca al entrar (token aún vigente) y también si /auth/me
+            // responde 401 porque ya expiró.
+            const refreshed = await refreshSession()
+            if (refreshed) await loadUserInfo()
+        }
+
+        restoreSession()
+    }, [])
 
     const initials = userInfo
         ? `${userInfo.firstName.charAt(0)}${userInfo.lastName.charAt(0)}`.toUpperCase()
         : '';
-
-    const logout = () => {
-        localStorage.clear();
-        navigate("/");
-    }
 
     return (
         <div className='w-full flex justify-center'>
@@ -91,7 +123,7 @@ export default function MainMenu() {
                                             </Menu.Group>
                                             <Menu.Separator />
                                             <Menu.Group>
-                                                <Menu.Item className="gap-3! px-3! py-2.5! text-lg! [&_svg]:size-6!" onSelect={logout}>
+                                                <Menu.Item className="gap-3! px-3! py-2.5! text-lg! [&_svg]:size-6!" onSelect={endSession}>
                                                     <SignOut />
                                                     Desconectarse
                                                 </Menu.Item>

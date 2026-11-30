@@ -21,20 +21,17 @@ import { InputText } from '@primereact/ui/inputtext';
 import { Label } from '@primereact/ui/label';
 import { Textarea } from '@primereact/ui/textarea';
 
+interface ITags {
+  tags: string[]
+}
 
-export const PostForm = () => {
+export const PostForm = ({ tags } : ITags) => {
 
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<IPostForm>();
-
-  const [tagsList, setTagsList] = useState<string[]>([]);
-
-  useEffect(() => {
-    getAllTags().then(setTagsList);
-  }, []);
 
   const onSubmit: SubmitHandler<IPostForm> = async(data) => {
 
@@ -104,7 +101,7 @@ export const PostForm = () => {
                                         ),
                                     }}
                                   >
-                                    <TagsAutocomplete tagsList={tagsList} />
+                                    <TagsAutocomplete tagsList={tags} />
                                   </TagsSelectionContext.Provider>
                                 )}
                               />
